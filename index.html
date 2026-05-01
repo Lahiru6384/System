@@ -1,0 +1,3123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --bg: #e8f1fb;
+            --bg-secondary: #f7fbff;
+            --panel: rgba(255, 255, 255, 0.76);
+            --panel-soft: rgba(248, 251, 255, 0.9);
+            --border: rgba(116, 144, 179, 0.18);
+            --text: #263752;
+            --text-soft: #70819a;
+            --white: #f8fafc;
+            --blue: #3b82f6;
+            --blue-deep: #2563eb;
+            --emerald: #10b981;
+            --orange: #f97316;
+            --red: #ef4444;
+            --red-bright: #ff4d4f;
+            --grey-dark: #475569;
+            --shadow: 0 24px 50px rgba(108, 135, 176, 0.18);
+            --radius-xl: 28px;
+            --radius-lg: 20px;
+            --radius-md: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Poppins', sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(59, 130, 246, 0.18), transparent 24%),
+                radial-gradient(circle at top right, rgba(16, 185, 129, 0.12), transparent 22%),
+                linear-gradient(160deg, #eef6ff 0%, #dceafe 46%, #e9fffb 100%);
+            padding: 24px;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01)),
+                repeating-linear-gradient(
+                    135deg,
+                    rgba(59, 130, 246, 0.04) 0,
+                    rgba(59, 130, 246, 0.04) 1px,
+                    transparent 1px,
+                    transparent 18px
+                );
+        }
+
+        .container {
+            max-width: 1220px;
+            margin: 0 auto;
+            animation: fadeInUp 0.7s ease both;
+        }
+
+        .auth-screen {
+            min-height: calc(100vh - 48px);
+            display: grid;
+            place-items: center;
+        }
+
+        .auth-card {
+            width: min(100%, 460px);
+            padding: 28px;
+            border-radius: 28px;
+            border: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.88), rgba(15, 23, 42, 0.94));
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        .auth-brand {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .auth-title {
+            margin: 0 0 8px;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #183153;
+        }
+
+        .auth-text {
+            margin: 0;
+            color: var(--text-soft);
+            line-height: 1.6;
+        }
+
+        .auth-form {
+            display: grid;
+            gap: 16px;
+        }
+
+        .auth-error {
+            min-height: 22px;
+            color: #fca5a5;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .dashboard {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(244, 248, 255, 0.94));
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            backdrop-filter: blur(18px);
+        }
+
+        .hero {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            align-items: flex-start;
+            padding: 30px 30px 18px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(135deg, rgba(237, 245, 255, 0.96), rgba(228, 238, 255, 0.84));
+        }
+
+        .hero-brand {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .hero h1 {
+            margin: 0 0 10px;
+            font-size: clamp(1.9rem, 3vw, 2.8rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            color: var(--white);
+        }
+
+        .hero p {
+            margin: 0;
+            max-width: 760px;
+            line-height: 1.7;
+            color: var(--text-soft);
+        }
+
+        .hero-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.12);
+            border: 1px solid rgba(96, 165, 250, 0.2);
+            color: #1d4ed8;
+            font-size: 0.92rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .hero-tools {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            min-height: auto;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid rgba(116, 144, 179, 0.22);
+            color: #183153;
+            box-shadow: none;
+        }
+
+        .tool-btn .count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 0.76rem;
+            font-weight: 800;
+        }
+
+        .notice-panel {
+            margin-bottom: 22px;
+            padding: 18px 20px;
+            border-radius: 18px;
+            border: 1px solid rgba(96, 165, 250, 0.18);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(241, 246, 255, 0.9));
+        }
+
+        .notice-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .notice-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #183153;
+            font-weight: 700;
+        }
+
+        .notice-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .notice-item {
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.74);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            color: var(--text);
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        .notice-item strong {
+            color: var(--white);
+        }
+
+        .notice-meta {
+            margin-top: 8px;
+            color: var(--text-soft);
+            font-size: 0.8rem;
+        }
+
+        .notice-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .notice-actions button {
+            min-height: auto;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            box-shadow: none;
+        }
+
+        .report-panel {
+            margin-top: 24px;
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(246, 249, 255, 0.96));
+        }
+
+        .report-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .report-head h2 {
+            margin: 0 0 6px;
+            font-size: 1.1rem;
+            color: #183153;
+        }
+
+        .report-head p {
+            margin: 0;
+            color: var(--text-soft);
+            font-size: 0.9rem;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .report-card {
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.66);
+        }
+
+        .report-card-label {
+            color: var(--text-soft);
+            font-size: 0.84rem;
+            margin-bottom: 8px;
+        }
+
+        .report-card-value {
+            color: var(--white);
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .report-table-wrap {
+            overflow-x: auto;
+        }
+
+        .report-table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+        }
+
+        .report-table th,
+        .report-table td {
+            padding: 12px 10px;
+            border-top: 1px solid rgba(148, 163, 184, 0.1);
+            text-align: left;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+
+        .report-table th {
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            background: rgba(15, 23, 42, 0.92);
+        }
+
+        .sync-panel {
+            margin-top: 24px;
+            padding: 22px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.78), rgba(15, 23, 42, 0.92));
+        }
+
+        .sync-panel h3 {
+            margin: 0 0 8px;
+            color: #183153;
+            font-size: 1.08rem;
+        }
+
+        .sync-panel p {
+            margin: 0 0 14px;
+            color: var(--text-soft);
+            font-size: 0.9rem;
+        }
+
+        .sync-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .sync-row input {
+            flex: 1 1 260px;
+        }
+
+        .sync-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            gap: 10px;
+        }
+
+        .sync-list li {
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.66);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            color: var(--text);
+        }
+
+        .section {
+            padding: 24px 30px 30px;
+        }
+
+        .cards,
+        .form-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .cards {
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            margin-bottom: 22px;
+        }
+
+        .card,
+        .field,
+        .table-panel {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.78), rgba(15, 23, 42, 0.92));
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        }
+
+        .card {
+            padding: 20px;
+        }
+
+        .card-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-soft);
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #183153;
+            letter-spacing: -0.04em;
+        }
+
+        .card-note {
+            margin-top: 8px;
+            font-size: 0.84rem;
+            color: var(--text-soft);
+        }
+
+        .metric-bar {
+            margin-top: 14px;
+        }
+
+        .metric-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.16);
+            overflow: hidden;
+        }
+
+        .metric-fill {
+            height: 100%;
+            width: 0;
+            border-radius: inherit;
+            transition: width 0.35s ease;
+        }
+
+        .metric-fill-contract {
+            background: linear-gradient(135deg, #60a5fa, #2563eb);
+        }
+
+        .metric-fill-received {
+            background: linear-gradient(135deg, #34d399, #059669);
+        }
+
+        .metric-fill-receivable {
+            background: linear-gradient(135deg, #fb923c, #f97316);
+        }
+
+        .metric-meta {
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 0.78rem;
+            color: var(--text-soft);
+        }
+
+        .form-grid {
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            margin-bottom: 24px;
+        }
+
+        .field {
+            padding: 18px;
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            color: #183153;
+            font-size: 0.93rem;
+            font-weight: 600;
+        }
+
+        .label-icon {
+            width: 18px;
+            color: #93c5fd;
+            text-align: center;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 14px 15px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(100, 116, 139, 0.28);
+            background: rgba(255, 255, 255, 0.94);
+            color: #183153;
+            font: inherit;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        input::placeholder {
+            color: #64748b;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: rgba(59, 130, 246, 0.6);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.16);
+            transform: translateY(-1px);
+        }
+
+        input[readonly] {
+            background: rgba(232, 239, 248, 0.95);
+            color: #49607f;
+            font-weight: 700;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            grid-column: 1 / -1;
+        }
+
+        button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border: none;
+            border-radius: 16px;
+            min-height: 52px;
+            padding: 14px 18px;
+            font: inherit;
+            font-weight: 700;
+            color: var(--white);
+            cursor: pointer;
+            transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 12px 24px rgba(2, 6, 23, 0.32);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.06);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--blue), var(--blue-deep));
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--emerald), #059669);
+        }
+
+        .btn-info {
+            min-height: auto;
+            padding: 0;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.12);
+            border: 1px solid rgba(96, 165, 250, 0.28);
+            color: #1d4ed8;
+            box-shadow: none;
+        }
+
+        .btn-success {
+            min-height: auto;
+            padding: 0;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(52, 211, 153, 0.26);
+            color: #047857;
+            box-shadow: none;
+        }
+
+        .btn-danger {
+            min-height: auto;
+            padding: 0;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(248, 113, 113, 0.24);
+            color: #b91c1c;
+            box-shadow: none;
+        }
+
+        .tab-bar {
+            display: inline-flex;
+            gap: 10px;
+            padding: 6px;
+            border-radius: 16px;
+            background: rgba(231, 239, 251, 0.95);
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            min-height: auto;
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: transparent;
+            color: #627794;
+            box-shadow: none;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.94), rgba(37, 99, 235, 0.88));
+            color: #ffffff;
+        }
+
+        .table-panel {
+            overflow: hidden;
+        }
+
+        .table-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding: 20px 20px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .table-head h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: #183153;
+        }
+
+        .table-head p {
+            margin: 5px 0 0;
+            font-size: 0.9rem;
+            color: var(--text-soft);
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 980px;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 15px 14px;
+            background: rgba(227, 236, 249, 0.96);
+            color: #445978;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 15px 14px;
+            border-top: 1px solid rgba(148, 163, 184, 0.1);
+            color: var(--text);
+            vertical-align: middle;
+            background: rgba(255, 255, 255, 0.82);
+        }
+
+        tbody tr {
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(51, 65, 85, 0.45);
+        }
+
+        tbody tr:hover td {
+            background: rgba(239, 245, 255, 0.96);
+        }
+
+        .muted {
+            color: var(--text-soft);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .badge-assignment {
+            background: rgba(59, 130, 246, 0.24);
+            color: #1e3a8a;
+        }
+
+        .badge-assessment {
+            background: rgba(16, 185, 129, 0.22);
+            color: #d1fae5;
+        }
+
+        .badge-case-study {
+            background: rgba(249, 115, 22, 0.22);
+            color: #ffedd5;
+        }
+
+        .badge-research {
+            background: rgba(168, 85, 247, 0.22);
+            color: #f3e8ff;
+        }
+
+        .badge-presentation {
+            background: rgba(236, 72, 153, 0.22);
+            color: #fce7f3;
+        }
+
+        .badge-report {
+            background: rgba(14, 165, 233, 0.22);
+            color: #e0f2fe;
+        }
+
+        .badge-dissertation {
+            background: rgba(99, 102, 241, 0.22);
+            color: #e0e7ff;
+        }
+
+        .badge-thesis {
+            background: rgba(234, 179, 8, 0.22);
+            color: #fef9c3;
+        }
+
+        .badge-essay {
+            background: rgba(244, 63, 94, 0.22);
+            color: #ffe4e6;
+        }
+
+        .badge-project {
+            background: rgba(168, 85, 247, 0.18);
+            color: #e9d5ff;
+        }
+
+        .badge-paid {
+            background: rgba(16, 185, 129, 0.16);
+            color: #047857;
+        }
+
+        .badge-due {
+            background: rgba(249, 115, 22, 0.22);
+            color: #c2410c;
+        }
+
+        .money {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            white-space: nowrap;
+            color: #24344f;
+        }
+
+        .date-normal {
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        .date-urgent {
+            color: var(--red-bright);
+            font-weight: 700;
+        }
+
+        .date-overdue {
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .row-urgent {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.14), rgba(239, 68, 68, 0.04));
+        }
+
+        .row-overdue {
+            background: linear-gradient(90deg, rgba(71, 85, 105, 0.22), rgba(71, 85, 105, 0.08));
+        }
+
+        .row-urgent td {
+            background: rgba(255, 236, 236, 0.96);
+        }
+
+        .row-overdue td {
+            background: rgba(255, 229, 229, 0.98);
+        }
+
+        .empty-state {
+            padding: 36px 20px 42px;
+            text-align: center;
+            color: var(--text-soft);
+        }
+
+        .empty-state i {
+            font-size: 2rem;
+            color: #2563eb;
+            margin-bottom: 12px;
+        }
+
+        .actions-cell {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .actions-cell button {
+            min-height: 34px;
+            padding: 0 12px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            gap: 6px;
+            line-height: 1;
+            box-shadow: none;
+            letter-spacing: 0.01em;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .actions-cell button i {
+            font-size: 0.78rem;
+        }
+
+        .actions-cell button:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.04);
+        }
+
+        .actions-cell button span {
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .finance-panel {
+            padding: 22px 20px 24px;
+        }
+
+        .finance-grid {
+            display: grid;
+            gap: 18px;
+        }
+
+        .finance-item {
+            padding: 18px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.72);
+        }
+
+        .finance-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 12px;
+        }
+
+        .finance-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #183153;
+            font-weight: 600;
+        }
+
+        .finance-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--white);
+            white-space: nowrap;
+        }
+
+        .finance-caption {
+            margin-top: 8px;
+            font-size: 0.82rem;
+            color: var(--text-soft);
+        }
+
+        .bottom-finance {
+            margin-top: 24px;
+            padding: 26px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.78), rgba(15, 23, 42, 0.92));
+        }
+
+        .bottom-finance-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        .bottom-finance-head h2 {
+            margin: 0 0 6px;
+            font-size: 1.1rem;
+            color: var(--white);
+        }
+
+        .bottom-finance-head p {
+            margin: 0;
+            color: var(--text-soft);
+            font-size: 0.9rem;
+        }
+
+        .finance-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(96, 165, 250, 0.2);
+            color: #dbeafe;
+            font-size: 0.84rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .finance-strip {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 22px;
+            align-items: stretch;
+        }
+
+        .finance-main {
+            padding: 22px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.65);
+        }
+
+        .finance-main-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #183153;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .finance-main-value {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            line-height: 1;
+            color: #183153;
+            margin-bottom: 12px;
+        }
+
+        .finance-main-note {
+            color: var(--text-soft);
+            font-size: 0.92rem;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .finance-side {
+            display: grid;
+            gap: 14px;
+        }
+
+        .finance-mini {
+            padding: 18px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.65);
+        }
+
+        .finance-mini-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+
+        .finance-mini-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #183153;
+            font-weight: 600;
+        }
+
+        .finance-mini-value {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #183153;
+            white-space: nowrap;
+        }
+
+        .finance-mini-note {
+            margin-top: 8px;
+            color: var(--text-soft);
+            font-size: 0.82rem;
+            line-height: 1.5;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 900px) {
+            .hero {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+
+            .hero,
+            .section {
+                padding-left: 18px;
+                padding-right: 18px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                min-width: 900px;
+            }
+
+            .bottom-finance-head,
+            .finance-strip {
+                grid-template-columns: 1fr;
+                display: grid;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .actions {
+                flex-direction: column;
+            }
+
+            .actions button {
+                width: 100%;
+            }
+        }
+    </style>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --bg-secondary: #f3f4f6;
+            --panel: #ffffff;
+            --panel-soft: #f9fafb;
+            --border: #e5e7eb;
+            --text: #374151;
+            --text-soft: #6b7280;
+            --heading: #111827;
+            --white: #ffffff;
+            --blue: #2563eb;
+            --blue-deep: #1d4ed8;
+            --emerald: #10b981;
+            --orange: #f97316;
+            --red: #ef4444;
+            --red-bright: #dc2626;
+            --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            --radius-xl: 20px;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+        }
+
+        body {
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(37, 99, 235, 0.05), transparent 24%),
+                radial-gradient(circle at top right, rgba(16, 185, 129, 0.04), transparent 20%),
+                linear-gradient(180deg, #f8fafc 0%, #f3f4f6 100%);
+        }
+
+        body::before {
+            background: none;
+        }
+
+        .auth-card,
+        .dashboard,
+        .notice-panel,
+        .report-panel,
+        .sync-panel,
+        .bottom-finance,
+        .card,
+        .field,
+        .table-panel {
+            background: #ffffff !important;
+            border: 1px solid #e5e7eb !important;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06) !important;
+        }
+
+        .hero {
+            background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%) !important;
+            border-bottom: 1px solid #e5e7eb !important;
+        }
+
+        .auth-title,
+        .hero h1,
+        .table-head h2,
+        .notice-title,
+        .report-head h2,
+        .sync-panel h3,
+        .bottom-finance-head h2,
+        .finance-label,
+        .finance-main-label,
+        .finance-mini-label,
+        label {
+            color: #111827 !important;
+        }
+
+        .hero p,
+        .auth-text,
+        .table-head p,
+        .card-note,
+        .sync-panel p,
+        .bottom-finance-head p,
+        .report-head p,
+        .finance-main-note,
+        .finance-mini-note,
+        .finance-caption,
+        .notice-meta,
+        .muted,
+        .metric-meta,
+        .empty-state,
+        .card-label {
+            color: #6b7280 !important;
+        }
+
+        .card-value,
+        .report-card-value,
+        .finance-value,
+        .finance-main-value,
+        .finance-mini-value,
+        .money,
+        .notice-item strong {
+            color: #111827 !important;
+        }
+
+        input,
+        select {
+            background: #ffffff !important;
+            color: #111827 !important;
+            border: 1px solid #d1d5db !important;
+        }
+
+        input::placeholder {
+            color: #9ca3af !important;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12) !important;
+        }
+
+        input[readonly] {
+            background: #f3f4f6 !important;
+            color: #4b5563 !important;
+        }
+
+        .hero-chip,
+        .finance-chip {
+            background: #eff6ff !important;
+            border: 1px solid #bfdbfe !important;
+            color: #2563eb !important;
+        }
+
+        .tool-btn {
+            background: #ffffff !important;
+            border: 1px solid #d1d5db !important;
+            color: #111827 !important;
+            box-shadow: none !important;
+        }
+
+        .tool-btn:hover {
+            border-color: #93c5fd !important;
+            background: #f9fafb !important;
+        }
+
+        .tab-bar {
+            background: #f9fafb !important;
+            border: 1px solid #e5e7eb !important;
+        }
+
+        .tab-btn {
+            color: #6b7280 !important;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #3b82f6, #2563eb) !important;
+            color: #ffffff !important;
+        }
+
+        .client-view {
+            display: grid;
+            gap: 14px;
+            padding: 2px;
+        }
+
+        .client-toolbar {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .client-toolbar input {
+            max-width: 320px;
+        }
+
+        .client-number-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            background: #f9fafb;
+            color: #374151;
+        }
+
+        .client-number-box span {
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .client-number-box strong {
+            color: #111827;
+            font-size: 14px;
+            letter-spacing: 0.02em;
+        }
+
+        thead th,
+        .report-table th {
+            background: #f9fafb !important;
+            color: #4b5563 !important;
+            border-top: 1px solid #e5e7eb !important;
+            vertical-align: middle !important;
+        }
+
+        tbody td,
+        .report-table td {
+            background: #ffffff !important;
+            color: #374151 !important;
+            border-top: 1px solid #e5e7eb !important;
+            vertical-align: middle !important;
+            line-height: 1.45 !important;
+        }
+
+        tbody tr:nth-child(even) td {
+            background: #ffffff !important;
+        }
+
+        tbody tr:hover td {
+            background: #f8fafc !important;
+        }
+
+        .date-normal {
+            color: #374151 !important;
+            font-weight: 400 !important;
+        }
+
+        .date-urgent {
+            color: #374151 !important;
+            font-weight: 400 !important;
+        }
+
+        .date-overdue {
+            color: #374151 !important;
+            font-weight: 400 !important;
+        }
+
+        .row-urgent td {
+            background: #ffffff !important;
+        }
+
+        .row-overdue td {
+            background: #ffffff !important;
+        }
+
+        .badge {
+            min-height: 24px;
+            padding: 4px 10px !important;
+            font-size: 12px !important;
+            border-radius: 999px !important;
+        }
+
+        .badge-assignment { background: #dbeafe !important; color: #1d4ed8 !important; }
+        .badge-assessment { background: #d1fae5 !important; color: #047857 !important; }
+        .badge-case-study { background: #ffedd5 !important; color: #c2410c !important; }
+        .badge-research { background: #ede9fe !important; color: #6d28d9 !important; }
+        .badge-presentation { background: #fce7f3 !important; color: #be185d !important; }
+        .badge-report { background: #e0f2fe !important; color: #0369a1 !important; }
+        .badge-dissertation { background: #e0e7ff !important; color: #4338ca !important; }
+        .badge-thesis { background: #fef9c3 !important; color: #a16207 !important; }
+        .badge-essay { background: #ffe4e6 !important; color: #be123c !important; }
+        .badge-project { background: #f3e8ff !important; color: #7e22ce !important; }
+        .badge-paid,
+        .badge-completed { background: #dcfce7 !important; color: #15803d !important; }
+        .badge-due { background: #ffedd5 !important; color: #ea580c !important; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb) !important;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #10b981, #059669) !important;
+        }
+
+        .actions-cell {
+            gap: 6px !important;
+            align-items: center !important;
+            flex-wrap: wrap !important;
+        }
+
+        .actions-cell button {
+            min-height: 32px !important;
+            padding: 6px 10px !important;
+            border-radius: 10px !important;
+            font-size: 12px !important;
+            line-height: 1 !important;
+            box-shadow: none !important;
+            gap: 6px !important;
+        }
+
+        .actions-cell button i {
+            font-size: 12px !important;
+        }
+
+        .btn-info {
+            background: #eff6ff !important;
+            border: 1px solid #bfdbfe !important;
+            color: #2563eb !important;
+        }
+
+        .btn-success {
+            background: #ecfdf5 !important;
+            border: 1px solid #a7f3d0 !important;
+            color: #059669 !important;
+        }
+
+        .btn-danger {
+            background: #fef2f2 !important;
+            border: 1px solid #fecaca !important;
+            color: #dc2626 !important;
+        }
+
+        .btn-info:hover { background: #dbeafe !important; }
+        .btn-success:hover { background: #d1fae5 !important; }
+        .btn-danger:hover { background: #fee2e2 !important; }
+
+        .task-date-cell {
+            white-space: nowrap !important;
+            font-weight: 400 !important;
+            color: #374151 !important;
+            font-variant-numeric: tabular-nums !important;
+        }
+
+        .action-col,
+        .date-col {
+            white-space: nowrap !important;
+        }
+
+        .date-col {
+            width: 130px !important;
+        }
+
+        .action-col {
+            width: 220px !important;
+        }
+
+        .sync-list li,
+        .notice-item,
+        .report-card,
+        .finance-main,
+        .finance-mini {
+            background: #f9fafb !important;
+            border: 1px solid #e5e7eb !important;
+        }
+
+        .empty-state i {
+            color: #2563eb !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <section class="auth-screen" id="authScreen">
+            <div class="auth-card">
+                <div class="auth-brand">
+                    <h1 class="auth-title">Fast Assignment</h1>
+                    <p class="auth-text">Sign in to open the task management system and continue your daily workflow.</p>
+                </div>
+
+                <form class="auth-form" id="loginForm">
+                    <div class="field">
+                        <label for="loginUsername"><i class="fa-solid fa-user-lock label-icon"></i> Username</label>
+                        <input type="text" id="loginUsername" placeholder="Enter username" autocomplete="username">
+                    </div>
+
+                    <div class="field">
+                        <label for="loginPassword"><i class="fa-solid fa-key label-icon"></i> Password</label>
+                        <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password">
+                    </div>
+
+                    <div class="auth-error" id="loginError"></div>
+
+                    <button type="submit" class="btn-primary">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Login</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <div class="dashboard hidden" id="appShell">
+            <header class="hero">
+                <div>
+                    <div class="hero-brand">
+                        <div>
+                            <h1><i class="fa-solid fa-clipboard-check"></i> Fast Assignment Task Management System</h1>
+                            <p>Manage student assignments, assessments, and projects with stable task IDs, smart due-date highlighting, persistent browser storage, and polished export-ready workflow tools for Fast Assignment.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-tools">
+                    <div class="hero-chip">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span id="roleBadge">Fast Assignment Dashboard</span>
+                    </div>
+                    <button type="button" class="tool-btn hidden" id="notificationBtn">
+                        <i class="fa-solid fa-bell"></i>
+                        <span>Notifications</span>
+                        <span class="count" id="notificationCount">0</span>
+                    </button>
+                    <button type="button" class="tool-btn" id="logoutBtn">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="section">
+                <section class="notice-panel hidden" id="notificationPanel">
+                    <div class="notice-head">
+                        <div class="notice-title">
+                            <i class="fa-solid fa-bell"></i>
+                            <span>Admin Notifications</span>
+                        </div>
+                        <button type="button" class="tool-btn" id="clearNotificationsBtn">
+                            <i class="fa-solid fa-check-double"></i>
+                            <span>Clear</span>
+                        </button>
+                    </div>
+                    <div class="notice-list" id="notificationList"></div>
+                </section>
+
+                <section class="cards" aria-label="Summary cards">
+                    <div class="card">
+                        <div class="card-label"><i class="fa-solid fa-list-check"></i> Total Tasks</div>
+                        <div class="card-value" id="totalTasks">0</div>
+                        <div class="card-note">All active, pending, and completed records</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label"><i class="fa-solid fa-circle-check"></i> Completed</div>
+                        <div class="card-value" id="completedTasks">0</div>
+                        <div class="card-note">Fully settled finished work</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label"><i class="fa-solid fa-hourglass-half"></i> Pending Payments</div>
+                        <div class="card-value" id="pendingPayments">0</div>
+                        <div class="card-note">Finished work waiting for collection</div>
+                    </div>
+                </section>
+
+                <section class="form-grid" aria-label="Task form">
+                    <div class="field">
+                        <label for="name"><i class="fa-solid fa-user label-icon"></i> Client Name</label>
+                        <input type="text" id="name" list="clientSuggestions" placeholder="Enter student or client name">
+                        <datalist id="clientSuggestions"></datalist>
+                    </div>
+
+                    <div class="field">
+                        <label for="taskMobile"><i class="fa-solid fa-phone label-icon"></i> Mobile Number</label>
+                        <input type="text" id="taskMobile" placeholder="Client mobile number">
+                    </div>
+
+                    <div class="field">
+                        <label for="date"><i class="fa-solid fa-calendar-days label-icon"></i> Due Date</label>
+                        <input type="date" id="date">
+                    </div>
+
+                    <div class="field">
+                        <label for="type"><i class="fa-solid fa-layer-group label-icon"></i> Task Type</label>
+                        <select id="type">
+                            <option>Assignment</option>
+                            <option>Assessment</option>
+                            <option>Case Study</option>
+                            <option>Research</option>
+                            <option>Presentation</option>
+                            <option>Report</option>
+                            <option>Dissertation</option>
+                            <option>Thesis</option>
+                            <option>Essay</option>
+                            <option>Project</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="full"><i class="fa-solid fa-money-bill-trend-up label-icon"></i> Full Payment</label>
+                        <input type="number" id="full" min="0" step="0.01" placeholder="0.00">
+                    </div>
+
+                    <div class="field">
+                        <label for="adv"><i class="fa-solid fa-hand-holding-dollar label-icon"></i> Advance</label>
+                        <input type="number" id="adv" min="0" step="0.01" placeholder="0.00">
+                    </div>
+
+                    <div class="field">
+                        <label for="bal"><i class="fa-solid fa-scale-balanced label-icon"></i> Balance</label>
+                        <input type="number" id="bal" readonly placeholder="0.00">
+                    </div>
+
+                    <div class="actions">
+                        <button type="button" id="saveBtn" class="btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Save Task</span>
+                        </button>
+                        <button type="button" id="monthReportBtn" class="btn-secondary">
+                            <i class="fa-solid fa-calendar-check"></i>
+                            <span>Month Report</span>
+                        </button>
+                        <button type="button" id="reportBtn" class="btn-secondary">
+                            <i class="fa-solid fa-chart-column"></i>
+                            <span>Generate Full Report</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="table-panel">
+                    <div class="table-head">
+                        <div>
+                            <h2 id="tableTitle">Active Tasks</h2>
+                            <p id="tableSubtitle">Responsive task table with due-date status, task IDs, and payment tracking.</p>
+                        </div>
+                        <div class="tab-bar" aria-label="Task tabs">
+                            <button type="button" class="tab-btn active" data-tab="active" id="activeTabBtn">
+                                <i class="fa-solid fa-list"></i>
+                                <span>Active Tasks</span>
+                            </button>
+                            <button type="button" class="tab-btn" data-tab="urgent" id="urgentTabBtn">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <span>Urgent Tasks</span>
+                            </button>
+                            <button type="button" class="tab-btn" data-tab="pending" id="pendingTabBtn">
+                                <i class="fa-solid fa-wallet"></i>
+                                <span>Pending Payments</span>
+                            </button>
+                            <button type="button" class="tab-btn" data-tab="completed" id="completedTabBtn">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Completed List</span>
+                            </button>
+                            <button type="button" class="tab-btn" data-tab="clients" id="clientTabBtn">
+                                <i class="fa-solid fa-address-book"></i>
+                                <span>Client List</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <div class="client-view hidden" id="clientView">
+                            <div class="client-toolbar">
+                                <input type="text" id="clientSearch" placeholder="Search by client number, name, or mobile">
+                            </div>
+                            <div class="report-table-wrap">
+                                <table class="report-table" id="clientTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Client Number</th>
+                                            <th>Client Name</th>
+                                            <th>Mobile Number</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="clientTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <table id="taskTable">
+                            <thead>
+                                <tr>
+                                    <th>Task ID</th>
+                                    <th>Name</th>
+                                    <th>Due Date</th>
+                                    <th>Type</th>
+                                    <th>Full</th>
+                                    <th>Advance</th>
+                                    <th>Balance</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                        <div class="empty-state" id="emptyState">
+                            <i class="fa-regular fa-folder-open"></i>
+                            <div id="emptyStateText">No tasks yet. Save your first task to populate the report dashboard.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="bottom-finance" id="bottomFinanceSection">
+                    <div class="bottom-finance-head">
+                        <div>
+                            <h2>Accounts Summary</h2>
+                            <p>Bottom-page financial overview for contract value, collected payments, and remaining receivables.</p>
+                        </div>
+                        <div class="finance-chip">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <span>Live Financial Snapshot</span>
+                        </div>
+                    </div>
+                    <div class="finance-strip">
+                        <div class="finance-main">
+                            <div class="finance-main-label"><i class="fa-solid fa-wallet"></i> Total Receivable</div>
+                            <div class="finance-main-value" id="financeReceivableValue">0.00</div>
+                            <div class="finance-main-note">This is the total outstanding balance still left to collect from all customers across active and finished work.</div>
+                            <div class="metric-track">
+                                <div class="metric-fill metric-fill-receivable" id="financeReceivableBar"></div>
+                            </div>
+                            <div class="metric-meta">
+                                <span>Still to be collected</span>
+                                <span id="financeReceivableBarLabel">0%</span>
+                            </div>
+                        </div>
+                        <div class="finance-side">
+                            <div class="finance-mini">
+                                <div class="finance-mini-top">
+                                    <div class="finance-mini-label"><i class="fa-solid fa-hand-holding-dollar"></i> Total Received</div>
+                                    <div class="finance-mini-value" id="financeReceivedValue">0.00</div>
+                                </div>
+                                <div class="metric-track">
+                                    <div class="metric-fill metric-fill-received" id="financeReceivedBar"></div>
+                                </div>
+                                <div class="metric-meta">
+                                    <span>Collected against total value</span>
+                                    <span id="financeReceivedBarLabel">0%</span>
+                                </div>
+                                <div class="finance-mini-note">All advance and follow-up payments already collected from customers.</div>
+                            </div>
+
+                            <div class="finance-mini">
+                                <div class="finance-mini-top">
+                                    <div class="finance-mini-label"><i class="fa-solid fa-file-invoice-dollar"></i> Total Contract Value</div>
+                                    <div class="finance-mini-value" id="financeContractValue">0.00</div>
+                                </div>
+                                <div class="metric-track">
+                                    <div class="metric-fill metric-fill-contract" id="financeContractBar"></div>
+                                </div>
+                                <div class="metric-meta">
+                                    <span>Overall business value</span>
+                                    <span id="financeContractBarLabel">0%</span>
+                                </div>
+                                <div class="finance-mini-note">This is the full billing value of all assignments and projects currently stored in the system.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="report-panel hidden" id="reportSection">
+                    <div class="report-head">
+                        <div>
+                            <h2>Full Business Report</h2>
+                            <p id="reportGeneratedAt">Generated on demand from the current task records.</p>
+                        </div>
+                        <button type="button" class="tool-btn" id="closeReportBtn">
+                            <i class="fa-solid fa-xmark"></i>
+                            <span>Close Report</span>
+                        </button>
+                    </div>
+
+                    <div class="report-grid">
+                        <div class="report-card">
+                            <div class="report-card-label">Total Tasks</div>
+                            <div class="report-card-value" id="reportTotalTasks">0</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="report-card-label">Active Tasks</div>
+                            <div class="report-card-value" id="reportActiveTasks">0</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="report-card-label">Pending Payments</div>
+                            <div class="report-card-value" id="reportPendingTasks">0</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="report-card-label">Completed Tasks</div>
+                            <div class="report-card-value" id="reportCompletedTasks">0</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="report-card-label">Total Contract Value</div>
+                            <div class="report-card-value" id="reportContractValue">0.00</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="report-card-label">Total Received</div>
+                            <div class="report-card-value" id="reportReceivedValue">0.00</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="report-card-label">Total Receivable</div>
+                            <div class="report-card-value" id="reportReceivableValue">0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="report-table-wrap">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th>Task ID</th>
+                                    <th>Name</th>
+                                    <th>Due Date</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Full</th>
+                                    <th>Advance</th>
+                                    <th>Balance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="report-panel hidden" id="monthReportSection">
+                    <div class="report-head">
+                        <div>
+                            <h2>Monthly Report</h2>
+                            <p id="monthReportGeneratedAt">Monthly summary of tasks, payments, and receivables.</p>
+                        </div>
+                        <button type="button" class="tool-btn" id="closeMonthReportBtn">
+                            <i class="fa-solid fa-xmark"></i>
+                            <span>Close Month Report</span>
+                        </button>
+                    </div>
+
+                    <div class="report-table-wrap">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Total Tasks</th>
+                                    <th>Active</th>
+                                    <th>Pending</th>
+                                    <th>Completed</th>
+                                    <th>Contract Value</th>
+                                    <th>Received</th>
+                                    <th>Receivable</th>
+                                </tr>
+                            </thead>
+                            <tbody id="monthReportTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="sync-panel">
+                    <h3>Add New Client</h3>
+                    <p>Cloud sync section powered by Firebase Realtime Database.</p>
+                    <div class="client-number-box">
+                        <span>Next Client Number</span>
+                        <strong id="nextClientNumber">CLIENT1000</strong>
+                    </div>
+                    <div class="sync-row">
+                        <input type="text" id="clientInput" list="clientSuggestions" placeholder="Enter client name">
+                        <input type="text" id="clientMobileInput" placeholder="Enter mobile number">
+                        <button type="button" class="btn-secondary" id="addClientBtn">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>Add Client</span>
+                        </button>
+                    </div>
+
+                    <h3>Client List (Syncing...)</h3>
+                    <ul id="clientList" class="sync-list"></ul>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'studentData';
+        const NOTIFICATION_KEY = 'fastAssignmentNotifications';
+        const TASK_ID_PREFIX = 'FST';
+        const TASK_ID_START = 1000;
+        const CLIENT_ID_PREFIX = 'CLIENT';
+        const CLIENT_ID_START = 1000;
+        const LOGIN_USERNAME = 'Admin';
+        const LOGIN_PASSWORD = '638455';
+        const LIMITED_USERNAME = 'Dilmi';
+        const LIMITED_PASSWORD = '1234';
+        const firebaseConfig = {
+            apiKey: "AIzaSyDRI1LlKrt3v4KySL7Cnr_WkS3tcWQjrg4",
+            authDomain: "fastassig-c57c1.firebaseapp.com",
+            projectId: "fastassig-c57c1",
+            storageBucket: "fastassig-c57c1.appspot.com",
+            messagingSenderId: "1004167924025",
+            appId: "1:1004167924025:web:079969223ba8898b9800e8",
+            measurementId: "G-0XKNS0YDZH"
+        };
+
+        const elements = {
+            authScreen: document.getElementById('authScreen'),
+            appShell: document.getElementById('appShell'),
+            loginForm: document.getElementById('loginForm'),
+            loginUsername: document.getElementById('loginUsername'),
+            loginPassword: document.getElementById('loginPassword'),
+            loginError: document.getElementById('loginError'),
+            roleBadge: document.getElementById('roleBadge'),
+            logoutBtn: document.getElementById('logoutBtn'),
+            notificationBtn: document.getElementById('notificationBtn'),
+            notificationCount: document.getElementById('notificationCount'),
+            notificationPanel: document.getElementById('notificationPanel'),
+            notificationList: document.getElementById('notificationList'),
+            clearNotificationsBtn: document.getElementById('clearNotificationsBtn'),
+            clientSuggestions: document.getElementById('clientSuggestions'),
+            clientInput: document.getElementById('clientInput'),
+            clientMobileInput: document.getElementById('clientMobileInput'),
+            addClientBtn: document.getElementById('addClientBtn'),
+            clientList: document.getElementById('clientList'),
+            nextClientNumber: document.getElementById('nextClientNumber'),
+            name: document.getElementById('name'),
+            taskMobile: document.getElementById('taskMobile'),
+            date: document.getElementById('date'),
+            type: document.getElementById('type'),
+            full: document.getElementById('full'),
+            adv: document.getElementById('adv'),
+            bal: document.getElementById('bal'),
+            amountFields: [
+                document.getElementById('full').closest('.field'),
+                document.getElementById('adv').closest('.field'),
+                document.getElementById('bal').closest('.field')
+            ],
+            saveBtn: document.getElementById('saveBtn'),
+            monthReportBtn: document.getElementById('monthReportBtn'),
+            reportBtn: document.getElementById('reportBtn'),
+            tableBody: document.getElementById('tableBody'),
+            emptyState: document.getElementById('emptyState'),
+            emptyStateText: document.getElementById('emptyStateText'),
+            totalTasks: document.getElementById('totalTasks'),
+            completedTasks: document.getElementById('completedTasks'),
+            pendingPayments: document.getElementById('pendingPayments'),
+            activeTabBtn: document.getElementById('activeTabBtn'),
+            urgentTabBtn: document.getElementById('urgentTabBtn'),
+            pendingTabBtn: document.getElementById('pendingTabBtn'),
+            completedTabBtn: document.getElementById('completedTabBtn'),
+            clientTabBtn: document.getElementById('clientTabBtn'),
+            tableTitle: document.getElementById('tableTitle'),
+            tableSubtitle: document.getElementById('tableSubtitle'),
+            taskTable: document.getElementById('taskTable'),
+            clientView: document.getElementById('clientView'),
+            clientSearch: document.getElementById('clientSearch'),
+            clientTableBody: document.getElementById('clientTableBody'),
+            financeContractValue: document.getElementById('financeContractValue'),
+            financeReceivedValue: document.getElementById('financeReceivedValue'),
+            financeReceivableValue: document.getElementById('financeReceivableValue'),
+            financeContractBar: document.getElementById('financeContractBar'),
+            financeReceivedBar: document.getElementById('financeReceivedBar'),
+            financeReceivableBar: document.getElementById('financeReceivableBar'),
+            financeContractBarLabel: document.getElementById('financeContractBarLabel'),
+            financeReceivedBarLabel: document.getElementById('financeReceivedBarLabel'),
+            financeReceivableBarLabel: document.getElementById('financeReceivableBarLabel'),
+            bottomFinanceSection: document.getElementById('bottomFinanceSection'),
+            reportSection: document.getElementById('reportSection'),
+            closeReportBtn: document.getElementById('closeReportBtn'),
+            reportGeneratedAt: document.getElementById('reportGeneratedAt'),
+            reportTotalTasks: document.getElementById('reportTotalTasks'),
+            reportActiveTasks: document.getElementById('reportActiveTasks'),
+            reportPendingTasks: document.getElementById('reportPendingTasks'),
+            reportCompletedTasks: document.getElementById('reportCompletedTasks'),
+            reportContractValue: document.getElementById('reportContractValue'),
+            reportReceivedValue: document.getElementById('reportReceivedValue'),
+            reportReceivableValue: document.getElementById('reportReceivableValue'),
+            reportTableBody: document.getElementById('reportTableBody'),
+            monthReportSection: document.getElementById('monthReportSection'),
+            monthReportGeneratedAt: document.getElementById('monthReportGeneratedAt'),
+            monthReportTableBody: document.getElementById('monthReportTableBody'),
+            closeMonthReportBtn: document.getElementById('closeMonthReportBtn')
+        };
+
+        let currentTab = 'active';
+        let currentUserRole = null;
+        let firebaseDatabase = null;
+        let clientsCache = [];
+        let clientsLoading = true;
+
+        function renderClientSyncList() {
+            if (clientsLoading) {
+                elements.clientList.innerHTML = '<li>Syncing clients...</li>';
+                return;
+            }
+
+            if (!clientsCache.length) {
+                elements.clientList.innerHTML = '<li>No clients added yet.</li>';
+                return;
+            }
+
+            elements.clientList.innerHTML = clientsCache
+                .slice()
+                .sort((left, right) => {
+                    const leftNumber = parseClientNumber(left.clientNumber);
+                    const rightNumber = parseClientNumber(right.clientNumber);
+                    if (leftNumber !== null && rightNumber !== null && leftNumber !== rightNumber) {
+                        return leftNumber - rightNumber;
+                    }
+                    return left.clientNumber.localeCompare(right.clientNumber);
+                })
+                .map((client) => `
+                    <li>${escapeHtml(client.clientNumber)} - ${escapeHtml(client.clientName || 'Unnamed Client')}${client.mobileNumber ? ` | ${escapeHtml(client.mobileNumber)}` : ''} (Added on: ${escapeHtml(client.createdAt || 'Unknown')})</li>
+                `)
+                .join('');
+        }
+
+        function parseClientNumber(value) {
+            const match = String(value || '').trim().match(/^CLIENT(\d+)$/i);
+            return match ? Number(match[1]) : null;
+        }
+
+        function normalizeClientRecord(key, data) {
+            return {
+                key,
+                clientNumber: typeof data.clientNumber === 'string' && data.clientNumber.trim()
+                    ? data.clientNumber.trim().toUpperCase()
+                    : '',
+                clientName: String(data.clientName || data.name || '').trim(),
+                mobileNumber: String(data.mobileNumber || data.mobile || '').trim(),
+                createdAt: data.createdAt || data.time || ''
+            };
+        }
+
+        function getNextClientNumber(clients = clientsCache) {
+            const nextValue = clients.reduce((maxValue, client) => {
+                const match = String(client.clientNumber || '').match(/^CLIENT(\d+)$/i);
+                return match ? Math.max(maxValue, Number(match[1])) : maxValue;
+            }, CLIENT_ID_START - 1) + 1;
+            return `${CLIENT_ID_PREFIX}${nextValue}`;
+        }
+
+        function renderClientSuggestions() {
+            elements.clientSuggestions.innerHTML = clientsCache
+                .filter((client) => client.clientName)
+                .map((client) => `<option value="${escapeHtml(client.clientName)}"></option>`)
+                .join('');
+        }
+
+        function findClientByName(name) {
+            const value = String(name || '').trim().toLowerCase();
+            return clientsCache.find((client) => client.clientName.toLowerCase() === value) || null;
+        }
+
+        function autofillTaskClient(nameValue) {
+            const client = findClientByName(nameValue);
+            if (!client) {
+                return;
+            }
+
+            elements.name.value = client.clientName;
+            elements.taskMobile.value = client.mobileNumber || '';
+        }
+
+        function autofillClientForm(nameValue) {
+            const client = findClientByName(nameValue);
+            if (!client) {
+                return;
+            }
+
+            elements.clientInput.value = client.clientName;
+            elements.clientMobileInput.value = client.mobileNumber || '';
+        }
+
+        function renderClientListView() {
+            if (clientsLoading) {
+                elements.clientTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="muted">Syncing clients...</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            const query = String(elements.clientSearch.value || '').trim().toLowerCase();
+            const rows = clientsCache
+                .filter((client) => {
+                    if (!query) {
+                        return true;
+                    }
+                    return [client.clientNumber, client.clientName, client.mobileNumber].some((value) =>
+                        String(value || '').toLowerCase().includes(query)
+                    );
+                })
+                .sort((left, right) => {
+                    const leftNumber = parseClientNumber(left.clientNumber);
+                    const rightNumber = parseClientNumber(right.clientNumber);
+                    if (leftNumber !== null && rightNumber !== null && leftNumber !== rightNumber) {
+                        return leftNumber - rightNumber;
+                    }
+                    return left.clientNumber.localeCompare(right.clientNumber);
+                })
+                .map((client) => `
+                    <tr>
+                        <td>${escapeHtml(client.clientNumber)}</td>
+                        <td>${escapeHtml(client.clientName || '-')}</td>
+                        <td>${escapeHtml(client.mobileNumber || '-')}</td>
+                    </tr>
+                `)
+                .join('');
+
+            elements.clientTableBody.innerHTML = rows || `
+                <tr>
+                    <td colspan="3" class="muted">No matching clients found.</td>
+                </tr>
+            `;
+        }
+
+        function initializeFirebaseSync() {
+            if (typeof firebase === 'undefined') {
+                console.error('Firebase SDK did not load.');
+                clientsLoading = false;
+                renderClientSyncList();
+                renderClientListView();
+                return;
+            }
+
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+
+            firebaseDatabase = firebase.database();
+            clientsLoading = true;
+            renderClientSyncList();
+            renderClientListView();
+            firebaseDatabase.ref('clients/').on('value', (snapshot) => {
+                clientsLoading = false;
+                clientsCache = [];
+                const rawClients = [];
+
+                snapshot.forEach((childSnapshot) => {
+                    rawClients.push({
+                        key: childSnapshot.key,
+                        data: normalizeClientRecord(childSnapshot.key, childSnapshot.val() || {})
+                    });
+                });
+
+                const usedNumbers = new Set();
+                let nextNumber = CLIENT_ID_START;
+
+                rawClients.forEach((entry) => {
+                    const parsedNumber = parseClientNumber(entry.data.clientNumber);
+                    if (parsedNumber !== null && !usedNumbers.has(entry.data.clientNumber)) {
+                        usedNumbers.add(entry.data.clientNumber);
+                    }
+                });
+
+                rawClients.forEach((entry) => {
+                    const client = { ...entry.data };
+                    const parsedNumber = parseClientNumber(client.clientNumber);
+                    const hasUniqueNumber = parsedNumber !== null && !clientsCache.some((item) => item.clientNumber === client.clientNumber);
+                    const updatePayload = {};
+
+                    if (!hasUniqueNumber) {
+                        while (usedNumbers.has(`${CLIENT_ID_PREFIX}${nextNumber}`)) {
+                            nextNumber += 1;
+                        }
+                        client.clientNumber = `${CLIENT_ID_PREFIX}${nextNumber}`;
+                        usedNumbers.add(client.clientNumber);
+                        nextNumber += 1;
+                        updatePayload.clientNumber = client.clientNumber;
+                    }
+
+                    if (!entry.data.clientName && client.clientName) {
+                        updatePayload.clientName = client.clientName;
+                    }
+
+                    if (!entry.data.mobileNumber && client.mobileNumber) {
+                        updatePayload.mobileNumber = client.mobileNumber;
+                    }
+
+                    if (!entry.data.createdAt && client.createdAt) {
+                        updatePayload.createdAt = client.createdAt;
+                    }
+
+                    if (firebaseDatabase && Object.keys(updatePayload).length) {
+                        firebaseDatabase.ref(`clients/${entry.key}`).update(updatePayload);
+                    }
+
+                    clientsCache.push(client);
+                });
+
+                elements.nextClientNumber.textContent = getNextClientNumber();
+                renderClientSuggestions();
+                renderClientSyncList();
+                renderClientListView();
+            });
+        }
+
+        function addClient() {
+            if (!firebaseDatabase) {
+                alert('Firebase is not connected yet.');
+                return;
+            }
+
+            const clientName = elements.clientInput.value.trim();
+            const clientMobile = elements.clientMobileInput.value.trim();
+
+            if (clientName !== "") {
+                const clientRef = firebaseDatabase.ref('clients/').push();
+                const clientNumber = getNextClientNumber();
+                const createdAt = new Date().toLocaleString();
+                const clientRecord = {
+                    clientNumber,
+                    clientName,
+                    mobileNumber: clientMobile,
+                    createdAt
+                };
+
+                clientsCache = [...clientsCache, {
+                    key: clientRef.key,
+                    ...clientRecord
+                }];
+                elements.nextClientNumber.textContent = getNextClientNumber();
+                renderClientSuggestions();
+                renderClientSyncList();
+                renderClientListView();
+
+                elements.clientInput.value = '';
+                elements.clientMobileInput.value = '';
+
+                clientRef.set(clientRecord)
+                    .then(() => {
+                        if (currentUserRole === 'limited') {
+                            addReviewNotification({
+                                entityType: 'client',
+                                entityId: clientRef.key,
+                                message: `Dilmi added a new client: ${clientNumber} (${clientName})`
+                            });
+                        }
+                        alert('Client added to Cloud!');
+                    })
+                    .catch((error) => {
+                        console.error('Unable to save client:', error);
+                        clientsCache = clientsCache.filter((client) => client.key !== clientRef.key);
+                        elements.nextClientNumber.textContent = getNextClientNumber();
+                        renderClientSuggestions();
+                        renderClientSyncList();
+                        renderClientListView();
+                        alert('Unable to add client to Firebase. Please try again.');
+                    });
+            } else {
+                alert('Please enter a name!');
+            }
+        }
+
+        function canViewAmounts() {
+            return currentUserRole === 'admin';
+        }
+
+        function getNotifications() {
+            try {
+                const raw = localStorage.getItem(NOTIFICATION_KEY);
+                const items = raw ? JSON.parse(raw) : [];
+                return Array.isArray(items) ? items : [];
+            } catch (error) {
+                console.error('Unable to load notifications:', error);
+                return [];
+            }
+        }
+
+        function setNotifications(items) {
+            localStorage.setItem(NOTIFICATION_KEY, JSON.stringify(items));
+        }
+
+        function addAdminNotification(message) {
+            const items = getNotifications();
+            items.unshift({
+                id: `${Date.now()}`,
+                createdAt: new Date().toLocaleString(),
+                message,
+                status: 'info'
+            });
+            setNotifications(items.slice(0, 20));
+        }
+
+        function addReviewNotification({ entityType, entityId, message }) {
+            const items = getNotifications();
+            items.unshift({
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                createdAt: new Date().toLocaleString(),
+                message,
+                status: 'pending-review',
+                entityType,
+                entityId
+            });
+            setNotifications(items.slice(0, 20));
+        }
+
+        function updateNotification(notificationId, updater) {
+            const items = getNotifications().map((item) => (
+                item.id === notificationId ? updater(item) : item
+            ));
+            setNotifications(items);
+        }
+
+        function renderNotifications() {
+            if (currentUserRole !== 'admin') {
+                elements.notificationBtn.classList.add('hidden');
+                elements.notificationPanel.classList.add('hidden');
+                elements.notificationList.innerHTML = '';
+                return;
+            }
+
+            const items = getNotifications();
+            elements.notificationBtn.classList.remove('hidden');
+            elements.notificationCount.textContent = String(items.length);
+            elements.notificationPanel.classList.toggle('hidden', items.length === 0);
+            elements.notificationList.innerHTML = items.map((item) => `
+                <div class="notice-item">
+                    <strong>${escapeHtml(item.createdAt)}</strong><br>
+                    ${escapeHtml(item.message)}
+                    <div class="notice-meta">Status: ${escapeHtml(item.status || 'info')}</div>
+                    ${item.status === 'pending-review' ? `
+                        <div class="notice-actions">
+                            <button type="button" class="btn-success" data-notification-action="approve" data-notification-id="${escapeHtml(item.id)}">
+                                <i class="fa-solid fa-check"></i>
+                                <span>Approve</span>
+                            </button>
+                            <button type="button" class="btn-danger" data-notification-action="remove" data-notification-id="${escapeHtml(item.id)}">
+                                <i class="fa-solid fa-trash"></i>
+                                <span>Remove</span>
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function approveNotification(notificationId) {
+            updateNotification(notificationId, (item) => ({
+                ...item,
+                status: 'approved',
+                message: `${item.message} [Approved by Admin]`
+            }));
+            renderNotifications();
+        }
+
+        function removeClientByFirebaseKey(clientKey) {
+            if (!firebaseDatabase || !clientKey) {
+                return;
+            }
+            firebaseDatabase.ref(`clients/${clientKey}`).remove();
+        }
+
+        function removeNotificationItem(notificationId) {
+            const items = getNotifications();
+            const target = items.find((item) => item.id === notificationId);
+            if (!target) {
+                return;
+            }
+
+            if (target.entityType === 'task') {
+                const tasks = getTasks().filter((task) => task.id !== target.entityId);
+                setTasks(tasks);
+                renderTasks();
+            }
+
+            if (target.entityType === 'client') {
+                removeClientByFirebaseKey(target.entityId);
+            }
+
+            setNotifications(items.filter((item) => item.id !== notificationId));
+            renderNotifications();
+        }
+
+        function applyRoleVisibility() {
+            const showAmounts = canViewAmounts();
+
+            elements.amountFields.forEach((field) => {
+                field.classList.toggle('hidden', !showAmounts);
+            });
+
+            elements.reportBtn.classList.toggle('hidden', !showAmounts);
+            elements.monthReportBtn.classList.toggle('hidden', !showAmounts);
+            elements.bottomFinanceSection.classList.toggle('hidden', !showAmounts);
+            elements.pendingTabBtn.classList.toggle('hidden', !showAmounts);
+            elements.urgentTabBtn.classList.remove('hidden');
+            elements.reportSection.classList.toggle('hidden', !showAmounts);
+            elements.monthReportSection.classList.toggle('hidden', !showAmounts);
+
+            if (!showAmounts && currentTab === 'pending') {
+                currentTab = 'active';
+            }
+
+            elements.roleBadge.textContent = showAmounts ? 'Admin Dashboard' : 'Dilmi Workspace';
+            renderNotifications();
+        }
+
+        function showApp() {
+            elements.authScreen.classList.add('hidden');
+            elements.appShell.classList.remove('hidden');
+        }
+
+        function logout() {
+            currentUserRole = null;
+            currentTab = 'active';
+            elements.appShell.classList.add('hidden');
+            elements.authScreen.classList.remove('hidden');
+            elements.loginForm.reset();
+            elements.loginError.textContent = '';
+            elements.notificationPanel.classList.add('hidden');
+            elements.notificationList.innerHTML = '';
+            elements.loginUsername.focus();
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+
+            const username = elements.loginUsername.value.trim();
+            const password = elements.loginPassword.value;
+
+            if (username === LOGIN_USERNAME && password === LOGIN_PASSWORD) {
+                currentUserRole = 'admin';
+                elements.loginError.textContent = '';
+                applyRoleVisibility();
+                showApp();
+                renderTasks();
+                return;
+            }
+
+            if (username === LIMITED_USERNAME && password === LIMITED_PASSWORD) {
+                currentUserRole = 'limited';
+                elements.loginError.textContent = '';
+                applyRoleVisibility();
+                showApp();
+                renderTasks();
+                return;
+            }
+
+            elements.loginError.textContent = 'Invalid username or password.';
+            elements.loginPassword.value = '';
+            elements.loginPassword.focus();
+        }
+
+        function toNumber(value) {
+            const parsed = parseFloat(value);
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+
+        function formatMoney(value) {
+            return toNumber(value).toFixed(2);
+        }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char]));
+        }
+
+        function normalizeDateInput(dateValue) {
+            if (!dateValue) {
+                return '';
+            }
+            return new Date(`${dateValue}T00:00:00`);
+        }
+
+        function getTodayAtMidnight() {
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            return now;
+        }
+
+        function daysBetween(targetDate, baseDate) {
+            const millisecondsPerDay = 24 * 60 * 60 * 1000;
+            return Math.ceil((targetDate - baseDate) / millisecondsPerDay);
+        }
+
+        function getDueDateStatus(dateValue) {
+            if (!dateValue) {
+                return { rowClass: '', dateClass: 'task-date-cell', label: '-' };
+            }
+            return { rowClass: '', dateClass: 'task-date-cell', label: dateValue };
+        }
+
+        function isOverdueTask(task) {
+            if (!task.date) {
+                return false;
+            }
+
+            const date = normalizeDateInput(task.date);
+            return daysBetween(date, getTodayAtMidnight()) < 0;
+        }
+
+        function sortTasksByDate(tasks) {
+            return [...tasks].sort((left, right) => {
+                const leftHasDate = Boolean(left.date);
+                const rightHasDate = Boolean(right.date);
+
+                if (!leftHasDate && !rightHasDate) {
+                    return String(left.id).localeCompare(String(right.id));
+                }
+
+                if (!leftHasDate) {
+                    return 1;
+                }
+
+                if (!rightHasDate) {
+                    return -1;
+                }
+
+                const leftTime = normalizeDateInput(left.date).getTime();
+                const rightTime = normalizeDateInput(right.date).getTime();
+
+                if (leftTime !== rightTime) {
+                    return leftTime - rightTime;
+                }
+
+                return String(left.id).localeCompare(String(right.id));
+            });
+        }
+
+        function legacyDateFromId(value) {
+            if (typeof value !== 'number' || !Number.isFinite(value)) {
+                return '';
+            }
+
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) {
+                return '';
+            }
+
+            return date.toISOString().slice(0, 10);
+        }
+
+        function normalizeTask(task) {
+            if (!task || typeof task !== 'object') {
+                return null;
+            }
+
+            const normalizedDate = task.date || legacyDateFromId(task.id);
+            const idValue = typeof task.id === 'string' && task.id.trim()
+                ? task.id.trim()
+                : typeof task.id === 'number' && Number.isFinite(task.id)
+                    ? `legacy-${task.id}`
+                    : '';
+
+            return {
+                id: idValue,
+                name: String(task.name || '').trim(),
+                mobile: String(task.mobile || '').trim(),
+                date: normalizedDate,
+                type: [
+                    'Assignment',
+                    'Assessment',
+                    'Case Study',
+                    'Research',
+                    'Presentation',
+                    'Report',
+                    'Dissertation',
+                    'Thesis',
+                    'Essay',
+                    'Project'
+                ].includes(task.type) ? task.type : 'Assignment',
+                full: formatMoney(task.full),
+                adv: formatMoney(task.adv),
+                bal: formatMoney(task.bal),
+                status: ['completed', 'pending-payment', 'active'].includes(task.status) ? task.status : 'active'
+            };
+        }
+
+        function getTasks() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const tasks = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(tasks)) {
+                    return [];
+                }
+
+                return tasks
+                    .map(normalizeTask)
+                    .filter((task) => task && task.name);
+            } catch (error) {
+                console.error('Unable to load tasks:', error);
+                return [];
+            }
+        }
+
+        function setTasks(tasks) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        }
+
+        function generateTaskId(taskDate, existingTasks) {
+            const nextNumber = existingTasks.reduce((maxValue, task) => {
+                const idText = String(task.id || '');
+                const match = idText.match(/^FST(\d+)$/i);
+                if (!match) {
+                    return maxValue;
+                }
+
+                return Math.max(maxValue, Number(match[1]));
+            }, TASK_ID_START - 1) + 1;
+
+            return `${TASK_ID_PREFIX}${nextNumber}`;
+        }
+
+        function doMath() {
+            const full = toNumber(elements.full.value);
+            const advance = toNumber(elements.adv.value);
+            const balance = Math.max(full - advance, 0);
+            elements.bal.value = formatMoney(balance);
+        }
+
+        function clearInputs() {
+            elements.name.value = '';
+            elements.taskMobile.value = '';
+            elements.date.value = '';
+            elements.type.selectedIndex = 0;
+            elements.full.value = '';
+            elements.adv.value = '';
+            elements.bal.value = '';
+        }
+
+        function renderSummary(tasks) {
+            const completed = tasks.filter((task) => task.status === 'completed').length;
+            const pending = tasks.filter((task) => task.status === 'pending-payment').length;
+            const totalContractValue = tasks.reduce((sum, task) => sum + toNumber(task.full), 0);
+            const totalReceived = tasks.reduce((sum, task) => sum + toNumber(task.adv), 0);
+            const totalReceivable = tasks.reduce((sum, task) => sum + toNumber(task.bal), 0);
+            const baseAmount = totalContractValue > 0 ? totalContractValue : 1;
+            const contractPercent = totalContractValue > 0 ? 100 : 0;
+            const receivedPercent = Math.min((totalReceived / baseAmount) * 100, 100);
+            const receivablePercent = Math.min((totalReceivable / baseAmount) * 100, 100);
+
+            elements.totalTasks.textContent = tasks.length;
+            elements.financeContractValue.textContent = formatMoney(totalContractValue);
+            elements.financeReceivedValue.textContent = formatMoney(totalReceived);
+            elements.financeReceivableValue.textContent = formatMoney(totalReceivable);
+            elements.financeContractBar.style.width = `${contractPercent}%`;
+            elements.financeReceivedBar.style.width = `${receivedPercent}%`;
+            elements.financeReceivableBar.style.width = `${receivablePercent}%`;
+            elements.financeContractBarLabel.textContent = `${Math.round(contractPercent)}%`;
+            elements.financeReceivedBarLabel.textContent = `${Math.round(receivedPercent)}%`;
+            elements.financeReceivableBarLabel.textContent = `${Math.round(receivablePercent)}%`;
+            elements.completedTasks.textContent = completed;
+            elements.pendingPayments.textContent = pending;
+        }
+
+        function tableHeaderMarkup() {
+            return `
+                <tr>
+                    <th>Task ID</th>
+                    <th>Name</th>
+                    <th class="date-col">Due Date</th>
+                    <th>Type</th>
+                    ${canViewAmounts() ? '<th>Full</th><th>Advance</th><th>Balance</th>' : ''}
+                    <th>Status</th>
+                    <th class="action-col">Action</th>
+                </tr>
+            `;
+        }
+
+        function typeBadge(type) {
+            const badgeMap = {
+                'Assignment': 'badge-assignment',
+                'Assessment': 'badge-assessment',
+                'Case Study': 'badge-case-study',
+                'Research': 'badge-research',
+                'Presentation': 'badge-presentation',
+                'Report': 'badge-report',
+                'Dissertation': 'badge-dissertation',
+                'Thesis': 'badge-thesis',
+                'Essay': 'badge-essay',
+                'Project': 'badge-project'
+            };
+            const badgeClass = badgeMap[type] || 'badge-assignment';
+            return `<span class="badge ${badgeClass}">${escapeHtml(type)}</span>`;
+        }
+
+        function balanceBadge(balance) {
+            const numeric = toNumber(balance);
+            const badgeClass = numeric === 0 ? 'badge-paid' : 'badge-due';
+            const label = numeric === 0 ? `Paid ${formatMoney(numeric)}` : `Due ${formatMoney(numeric)}`;
+            return `<span class="badge ${badgeClass}">${label}</span>`;
+        }
+
+        function statusBadge(status) {
+            if (status === 'completed') {
+                return '<span class="badge badge-completed">Completed</span>';
+            }
+            if (status === 'pending-payment') {
+                return '<span class="badge badge-due">Pending Payment</span>';
+            }
+            return '<span class="badge" style="background:#fef3c7;color:#b45309;">Active</span>';
+        }
+
+        function setCurrentTab(tab) {
+            const allowedTabs = canViewAmounts() ? ['active', 'urgent', 'pending', 'completed', 'clients'] : ['active', 'urgent', 'completed', 'clients'];
+            currentTab = allowedTabs.includes(tab) ? tab : 'active';
+            elements.activeTabBtn.classList.toggle('active', currentTab === 'active');
+            elements.urgentTabBtn.classList.toggle('active', currentTab === 'urgent');
+            elements.pendingTabBtn.classList.toggle('active', currentTab === 'pending');
+            elements.completedTabBtn.classList.toggle('active', currentTab === 'completed');
+            elements.clientTabBtn.classList.toggle('active', currentTab === 'clients');
+            elements.tableTitle.textContent =
+                currentTab === 'active' ? 'Active Tasks' :
+                currentTab === 'urgent' ? 'Urgent Tasks' :
+                currentTab === 'clients' ? 'Client List' :
+                currentTab === 'pending' ? 'Pending Payment List' :
+                'Completed List';
+            elements.tableSubtitle.textContent =
+                currentTab === 'active'
+                    ? 'Current tasks that are still within their working due-date range.'
+                    : currentTab === 'urgent'
+                        ? 'Overdue tasks are moved here automatically so you can act on them first.'
+                        : currentTab === 'clients'
+                            ? 'Search, review, and reuse saved client records with mobile numbers.'
+                    : currentTab === 'pending'
+                        ? 'Finished assignments with remaining balance are tracked here until fully paid.'
+                        : 'Finished and fully paid tasks are moved here for reference.';
+            elements.emptyStateText.textContent =
+                currentTab === 'active'
+                    ? 'No active tasks right now. Save your first task to populate the dashboard.'
+                    : currentTab === 'urgent'
+                        ? 'No urgent tasks right now. Overdue tasks will appear here automatically.'
+                        : currentTab === 'clients'
+                            ? 'No clients found yet. Add your first client below.'
+                    : currentTab === 'pending'
+                        ? 'No pending payments right now. Finished tasks with due balance will appear here.'
+                        : 'No completed tasks yet. Fully paid finished tasks will appear here.';
+        }
+
+        function renderTasks() {
+            const tasks = getTasks();
+            renderSummary(tasks);
+            setCurrentTab(currentTab);
+            renderNotifications();
+            document.querySelector('#taskTable thead').innerHTML = tableHeaderMarkup();
+
+            if (currentTab === 'clients') {
+                elements.taskTable.classList.add('hidden');
+                elements.clientView.classList.remove('hidden');
+                elements.emptyState.classList.add('hidden');
+                renderClientListView();
+                return;
+            }
+
+            elements.taskTable.classList.remove('hidden');
+            elements.clientView.classList.add('hidden');
+            elements.emptyState.classList.remove('hidden');
+
+            const visibleTasks = sortTasksByDate(tasks.filter((task) => (
+                currentTab === 'completed'
+                    ? task.status === 'completed'
+                    : currentTab === 'urgent'
+                        ? task.status === 'active' && isOverdueTask(task)
+                    : currentTab === 'pending'
+                        ? task.status === 'pending-payment'
+                        : task.status === 'active' && !isOverdueTask(task)
+            )));
+
+            if (!visibleTasks.length) {
+                elements.tableBody.innerHTML = '';
+                elements.emptyState.style.display = 'block';
+                return;
+            }
+
+            const rows = visibleTasks.map((task) => {
+                const dateMeta = getDueDateStatus(task.date);
+                const showCompleteButton = task.status === 'active';
+                const showAddPaymentButton = canViewAmounts() && (task.status === 'active' || task.status === 'pending-payment');
+                const showEditButton = canViewAmounts();
+                const showDeleteButton = currentUserRole === 'admin';
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(task.id)}</strong></td>
+                        <td>${escapeHtml(task.name)}</td>
+                        <td class="${dateMeta.dateClass}">${escapeHtml(dateMeta.label)}</td>
+                        <td>${typeBadge(task.type)}</td>
+                        ${canViewAmounts() ? `<td class="money">${formatMoney(task.full)}</td>` : ''}
+                        ${canViewAmounts() ? `<td class="money">${formatMoney(task.adv)}</td>` : ''}
+                        ${canViewAmounts() ? `<td>${balanceBadge(task.bal)}</td>` : ''}
+                        <td>${statusBadge(task.status)}</td>
+                        <td class="action-col">
+                            <div class="actions-cell">
+                                ${showEditButton ? `
+                                    <button type="button" class="btn-info" data-action="edit" data-id="${escapeHtml(task.id)}">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                        <span>Edit</span>
+                                    </button>
+                                ` : ''}
+                                ${showAddPaymentButton ? `
+                                    <button type="button" class="btn-secondary" data-action="payment" data-id="${escapeHtml(task.id)}">
+                                        <i class="fa-solid fa-money-bill-wave"></i>
+                                        <span>Add Payment</span>
+                                    </button>
+                                ` : ''}
+                                ${showCompleteButton ? `
+                                    <button type="button" class="btn-success" data-action="complete" data-id="${escapeHtml(task.id)}">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        <span>Mark Done</span>
+                                    </button>
+                                ` : ''}
+                                ${showDeleteButton ? `
+                                    <button type="button" class="btn-danger" data-action="delete" data-id="${escapeHtml(task.id)}">
+                                        <i class="fa-solid fa-trash"></i>
+                                        <span>Delete</span>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            elements.tableBody.innerHTML = rows;
+            elements.emptyState.style.display = 'none';
+        }
+
+        function generateFullReport() {
+            if (!canViewAmounts()) {
+                return;
+            }
+
+            const tasks = sortTasksByDate(getTasks());
+            const totalTasks = tasks.length;
+            const activeTasks = tasks.filter((task) => task.status === 'active').length;
+            const pendingTasks = tasks.filter((task) => task.status === 'pending-payment').length;
+            const completedTasks = tasks.filter((task) => task.status === 'completed').length;
+            const contractValue = tasks.reduce((sum, task) => sum + toNumber(task.full), 0);
+            const receivedValue = tasks.reduce((sum, task) => sum + toNumber(task.adv), 0);
+            const receivableValue = tasks.reduce((sum, task) => sum + toNumber(task.bal), 0);
+
+            elements.reportGeneratedAt.textContent = `Generated on ${new Date().toLocaleString()}`;
+            elements.reportTotalTasks.textContent = String(totalTasks);
+            elements.reportActiveTasks.textContent = String(activeTasks);
+            elements.reportPendingTasks.textContent = String(pendingTasks);
+            elements.reportCompletedTasks.textContent = String(completedTasks);
+            elements.reportContractValue.textContent = formatMoney(contractValue);
+            elements.reportReceivedValue.textContent = formatMoney(receivedValue);
+            elements.reportReceivableValue.textContent = formatMoney(receivableValue);
+
+            elements.reportTableBody.innerHTML = tasks.map((task) => `
+                <tr>
+                    <td>${escapeHtml(task.id)}</td>
+                    <td>${escapeHtml(task.name)}</td>
+                    <td>${escapeHtml(task.date || '-')}</td>
+                    <td>${escapeHtml(task.type)}</td>
+                    <td>${escapeHtml(task.status)}</td>
+                    <td>${formatMoney(task.full)}</td>
+                    <td>${formatMoney(task.adv)}</td>
+                    <td>${formatMoney(task.bal)}</td>
+                </tr>
+            `).join('');
+
+            elements.reportSection.classList.remove('hidden');
+            elements.reportSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function getMonthKey(dateValue) {
+            if (!dateValue) {
+                return 'No Date';
+            }
+
+            const date = normalizeDateInput(dateValue);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            return `${year}-${month}`;
+        }
+
+        function generateMonthReport() {
+            if (!canViewAmounts()) {
+                return;
+            }
+
+            const tasks = getTasks();
+            const monthlyMap = new Map();
+
+            tasks.forEach((task) => {
+                const monthKey = getMonthKey(task.date);
+                if (!monthlyMap.has(monthKey)) {
+                    monthlyMap.set(monthKey, {
+                        month: monthKey,
+                        totalTasks: 0,
+                        active: 0,
+                        pending: 0,
+                        completed: 0,
+                        contractValue: 0,
+                        received: 0,
+                        receivable: 0
+                    });
+                }
+
+                const entry = monthlyMap.get(monthKey);
+                entry.totalTasks += 1;
+                entry.contractValue += toNumber(task.full);
+                entry.received += toNumber(task.adv);
+                entry.receivable += toNumber(task.bal);
+
+                if (task.status === 'completed') {
+                    entry.completed += 1;
+                } else if (task.status === 'pending-payment') {
+                    entry.pending += 1;
+                } else {
+                    entry.active += 1;
+                }
+            });
+
+            const monthlyRows = [...monthlyMap.values()].sort((left, right) => right.month.localeCompare(left.month));
+
+            elements.monthReportGeneratedAt.textContent = `Generated on ${new Date().toLocaleString()}`;
+            elements.monthReportTableBody.innerHTML = monthlyRows.map((row) => `
+                <tr>
+                    <td>${escapeHtml(row.month)}</td>
+                    <td>${row.totalTasks}</td>
+                    <td>${row.active}</td>
+                    <td>${row.pending}</td>
+                    <td>${row.completed}</td>
+                    <td>${formatMoney(row.contractValue)}</td>
+                    <td>${formatMoney(row.received)}</td>
+                    <td>${formatMoney(row.receivable)}</td>
+                </tr>
+            `).join('');
+
+            elements.monthReportSection.classList.remove('hidden');
+            elements.monthReportSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function saveTask() {
+            const tasks = getTasks();
+            const name = elements.name.value.trim();
+            const date = elements.date.value;
+            const type = elements.type.value;
+            const full = formatMoney(elements.full.value);
+            const adv = formatMoney(elements.adv.value);
+            const bal = formatMoney(elements.bal.value);
+            const mobile = elements.taskMobile.value.trim();
+
+            if (!name) {
+                alert('Please enter a client name.');
+                elements.name.focus();
+                return;
+            }
+
+            const task = {
+                id: generateTaskId(date, tasks),
+                name,
+                mobile,
+                date,
+                type,
+                full: canViewAmounts() ? full : '0.00',
+                adv: canViewAmounts() ? adv : '0.00',
+                bal: canViewAmounts() ? bal : '0.00',
+                status: 'active'
+            };
+
+            tasks.push(task);
+            setTasks(tasks);
+
+            if (currentUserRole === 'limited') {
+                addReviewNotification({
+                    entityType: 'task',
+                    entityId: task.id,
+                    message: `Dilmi added a new task: ${task.id} (${task.name})`
+                });
+            }
+
+            renderTasks();
+            clearInputs();
+        }
+
+        function editTask(taskId) {
+            const tasks = getTasks();
+            const task = tasks.find((item) => item.id === taskId);
+
+            if (!task) {
+                return;
+            }
+
+            const newFullValue = window.prompt(`Update full payment for ${task.name}`, formatMoney(task.full));
+            if (newFullValue === null) {
+                return;
+            }
+
+            const parsedFull = Math.max(toNumber(newFullValue), 0);
+            const parsedAdvance = Math.min(toNumber(task.adv), parsedFull);
+            const nextBalance = Math.max(parsedFull - parsedAdvance, 0);
+
+            task.full = formatMoney(parsedFull);
+            task.adv = formatMoney(parsedAdvance);
+            task.bal = formatMoney(nextBalance);
+
+            if (task.status === 'pending-payment' && nextBalance === 0) {
+                task.status = 'completed';
+            }
+
+            setTasks(tasks);
+            if (task.status === 'completed') {
+                setCurrentTab('completed');
+            } else if (task.status === 'pending-payment') {
+                setCurrentTab('pending');
+            }
+            renderTasks();
+        }
+
+        function addPayment(taskId) {
+            const tasks = getTasks();
+            const task = tasks.find((item) => item.id === taskId);
+
+            if (!task) {
+                return;
+            }
+
+            const suggestedAmount = toNumber(task.bal) > 0 ? formatMoney(task.bal) : '0.00';
+            const paymentInput = window.prompt(`Add received payment for ${task.name}`, suggestedAmount);
+            if (paymentInput === null) {
+                return;
+            }
+
+            const receivedAmount = Math.max(toNumber(paymentInput), 0);
+            const currentAdvance = toNumber(task.adv);
+            const currentFull = toNumber(task.full);
+            const newAdvance = Math.min(currentAdvance + receivedAmount, currentFull);
+            const newBalance = Math.max(currentFull - newAdvance, 0);
+
+            task.adv = formatMoney(newAdvance);
+            task.bal = formatMoney(newBalance);
+
+            if (task.status === 'pending-payment') {
+                task.status = newBalance === 0 ? 'completed' : 'pending-payment';
+            }
+
+            setTasks(tasks);
+            if (task.status === 'completed') {
+                setCurrentTab('completed');
+            } else if (task.status === 'pending-payment') {
+                setCurrentTab('pending');
+            }
+            renderTasks();
+        }
+
+        function completeTask(taskId) {
+            const tasks = getTasks();
+            const task = tasks.find((item) => item.id === taskId);
+
+            if (!task) {
+                return;
+            }
+
+            const balance = toNumber(task.bal);
+            task.status = balance > 0 ? 'pending-payment' : 'completed';
+
+            if (currentUserRole === 'limited') {
+                addAdminNotification(`Dilmi marked task ${task.id} (${task.name}) as done.`);
+            }
+
+            setTasks(tasks);
+            if (task.status === 'pending-payment') {
+                setCurrentTab('pending');
+            } else if (currentTab === 'active') {
+                setCurrentTab('completed');
+            }
+            renderTasks();
+        }
+
+        function deleteTask(taskId) {
+            const tasks = getTasks().filter((task) => task.id !== taskId);
+            setTasks(tasks);
+            renderTasks();
+        }
+
+        elements.full.addEventListener('input', doMath);
+        elements.adv.addEventListener('input', doMath);
+        elements.saveBtn.addEventListener('click', saveTask);
+        elements.monthReportBtn.addEventListener('click', generateMonthReport);
+        elements.reportBtn.addEventListener('click', generateFullReport);
+        elements.closeReportBtn.addEventListener('click', () => {
+            elements.reportSection.classList.add('hidden');
+        });
+        elements.closeMonthReportBtn.addEventListener('click', () => {
+            elements.monthReportSection.classList.add('hidden');
+        });
+        elements.loginForm.addEventListener('submit', handleLogin);
+        elements.logoutBtn.addEventListener('click', logout);
+        elements.notificationBtn.addEventListener('click', () => {
+            elements.notificationPanel.classList.toggle('hidden');
+        });
+        elements.clearNotificationsBtn.addEventListener('click', () => {
+            setNotifications([]);
+            renderNotifications();
+        });
+        elements.notificationList.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-notification-id][data-notification-action]');
+            if (!button) {
+                return;
+            }
+
+            const { notificationId, notificationAction } = button.dataset;
+
+            if (notificationAction === 'approve') {
+                approveNotification(notificationId);
+                return;
+            }
+
+            if (notificationAction === 'remove') {
+                removeNotificationItem(notificationId);
+            }
+        });
+        elements.addClientBtn.addEventListener('click', addClient);
+        elements.name.addEventListener('input', (event) => autofillTaskClient(event.target.value));
+        elements.clientInput.addEventListener('input', (event) => autofillClientForm(event.target.value));
+        elements.clientSearch.addEventListener('input', renderClientListView);
+        elements.activeTabBtn.addEventListener('click', () => {
+            setCurrentTab('active');
+            renderTasks();
+        });
+        elements.urgentTabBtn.addEventListener('click', () => {
+            setCurrentTab('urgent');
+            renderTasks();
+        });
+        elements.pendingTabBtn.addEventListener('click', () => {
+            if (!canViewAmounts()) {
+                return;
+            }
+            setCurrentTab('pending');
+            renderTasks();
+        });
+        elements.completedTabBtn.addEventListener('click', () => {
+            setCurrentTab('completed');
+            renderTasks();
+        });
+        elements.clientTabBtn.addEventListener('click', () => {
+            setCurrentTab('clients');
+            renderTasks();
+        });
+
+        elements.tableBody.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-id][data-action]');
+            if (!button) {
+                return;
+            }
+
+            const { action, id } = button.dataset;
+
+            if (action === 'edit') {
+                editTask(id);
+                return;
+            }
+
+            if (action === 'payment') {
+                addPayment(id);
+                return;
+            }
+
+            if (action === 'complete') {
+                completeTask(id);
+                return;
+            }
+
+            if (action === 'delete') {
+                deleteTask(id);
+            }
+        });
+
+        window.addEventListener('load', () => {
+            initializeFirebaseSync();
+            elements.loginUsername.focus();
+        });
+    </script>
+</body>
+</html>
